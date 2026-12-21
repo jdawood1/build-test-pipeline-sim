@@ -5,21 +5,43 @@
 
 Config-driven build & test pipeline simulator.
 Takes a YAML config of modules + tests, simulates builds and test runs with structured telemetry, and writes artifacts + reports.
-Useful as a lightweight demo of CI/CD pipelines.
+Useful as a lightweight demonstration of CI/CD orchestration, repeatable command-line workflows, and build observability. It simulates builds and tests rather than compiling or deploying real applications.
+
+## Example report
+
+![Sample HTML report showing build and test results](docs/sample-report.png)
+
+## Pipeline architecture
+
+```mermaid
+flowchart LR
+    Y[YAML pipeline config] --> V[Validate and plan]
+    V --> R[Simulated build and test runner]
+    R --> P[Package / artifacts]
+    R --> T[Structured telemetry]
+    P --> O[JSON results and HTML report]
+    T --> O
+    T --> C[CSV / NDJSON / optional Parquet]
+```
+
+- `sim/cli.py` exposes the Click commands for running, validating, and explaining a pipeline.
+- `sim/runner.py` handles simulation, artifacts, and reporting.
+- `sample/pipeline.yml` provides an example pipeline configuration.
+- `tests/` contains the automated pytest suite.
 
 ---
 
-## Run in 30 seconds
+## Quick start
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+git clone https://github.com/jdawood1/build-test-pipeline-sim.git
+cd build-test-pipeline-sim
+python -m venv .venv
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -U pip
 
-# install runtime deps
-python -m pip install -r requirements.txt
-
-# (optional) for dev tooling + parquet export
-python -m pip install -r requirements-dev.txt
+# Install the package and its sim CLI entry point
+python -m pip install -e .
 
 # run pipeline
 sim run --config sample/pipeline.yml --out build/
@@ -37,9 +59,7 @@ sim explain --config sample/pipeline.yml --digests
 - `build/results.parquet` — Parquet (if `pandas` + `pyarrow` installed)
 - `build/report.html` — static HTML report with test results + telemetry
 
-Sample HTML report:
-
-![Sample Report](docs/sample-report.png)
+Open `build/report.html` in a browser to inspect the generated report. For optional Parquet exports, install `python -m pip install -e ".[parquet]"`.
 
 ---
 
@@ -66,9 +86,21 @@ sim explain --config sample/pipeline.yml --digests
 
 ---
 
+## Testing and continuous integration
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest -q
+python -m black --check .
+python -m mypy sim
+python -m ruff check .
+```
+
+[GitHub Actions](.github/workflows/ci.yml) runs on pushes and pull requests using Python 3.11 and 3.12. It installs the package and development extras, runs Ruff (currently non-blocking in CI), checks Black formatting and mypy types, and executes pytest.
+
 ## Pre-commit Hooks
 
-To keep formatting and linting consistent, add `.pre-commit-config.yaml`:
+The repository includes `.pre-commit-config.yaml` to keep formatting and linting consistent:
 
 ```yaml
 repos:
